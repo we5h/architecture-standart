@@ -1,0 +1,75 @@
+@startuml task3_container_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_LEFT_RIGHT()
+
+title C4 Container Diagram — MVP онлайн-открытия депозитов банка «Стандарт»
+
+Person(new_client, "Новый клиент")
+Person(bank_client, "Действующий клиент")
+Person(call_operator, "Оператор кол-центра")
+Person(deposit_backoffice, "Бэк-офис депозитов")
+Person(credit_backoffice, "Бэк-офис кредитов")
+
+System_Ext(sms_gateway, "СМС-шлюз", "Внешний оператор")
+System_Ext(branch_office, "Отделение банка", "Физическая идентификация нового клиента")
+
+System_Boundary(site_boundary, "Сайт") {
+  Container(site_web, "Веб-приложение сайта", "PHP + React", "Витрина депозитов и форма заявки")
+}
+
+System_Boundary(ibank_boundary, "Интернет-банк") {
+  Container(ibank_ui, "Web UI", "ASP.NET MVC 4.5", "Интерфейс интернет-банка")
+  Container(ibank_core, "Монолит интернет-банка", ".NET Framework 4.5", "Существующая логика каналов, авторизация, операции по счетам")
+}
+
+System_Boundary(mvp_boundary, "Сервисный слой MVP депозитов") {
+  Container(deposit_api, "Сервис заявок на депозиты", ".NET / Java", "Принимает заявки, хранит статусы, оркестрирует процесс")
+  Container(rate_service, "Сервис ставок", ".NET / Java", "Единый источник актуальных и персонализированных ставок")
+  Container(notification_service, "Сервис уведомлений", ".NET / Java", "Отправка СМС и событий клиентам")
+  Container(cache, "Кэш депозитных справочников", "Redis / совместимый кэш", "Ускоряет выдачу каталогов и ставок")
+  ContainerDb(mvp_db, "Хранилище заявок MVP", "MS SQL", "Статусы заявок, журнал событий, операционные данные")
+}
+
+System_Boundary(callcenter_boundary, "Система кол-центра") {
+  Container(callcenter_ui, "Web UI кол-центра", "React", "Интерфейс оператора")
+  Container(callcenter_backend, "Backend кол-центра", "Java Spring Boot", "Управление обращениями")
+  ContainerDb(callcenter_db, "База кол-центра", "PostgreSQL", "Обращения и результаты звонков")
+}
+
+System_Boundary(abs_boundary, "АБС") {
+  Container(abs_adapter, "Адаптер АБС", "Java / .NET integration service", "Контролируемая интеграция между MVP и АБС")
+  Container(abs_ui, "Клиент АБС", "Delphi", "Рабочее место сотрудников")
+  Container(abs_logic, "Бизнес-логика АБС", "PL/SQL", "Подтверждение условий и открытие депозита")
+  ContainerDb(abs_db, "База данных АБС", "Oracle", "Учёт счетов, депозитов и банковских операций")
+}
+
+Rel(new_client, site_web, "Смотрит депозиты, оставляет заявку", "HTTPS")
+Rel(bank_client, ibank_ui, "Подаёт заявку на депозит", "HTTPS")
+Rel(call_operator, callcenter_ui, "Работает с лидами")
+Rel(deposit_backoffice, abs_ui, "Подтверждает условия и открывает депозит")
+Rel(deposit_backoffice, rate_service, "Работает со ставками")
+Rel(credit_backoffice, rate_service, "Согласует правила и ставки")
+
+Rel(site_web, deposit_api, "Создание заявки / получение каталога", "REST")
+Rel(ibank_ui, ibank_core, "Внутренние вызовы", "in-process")
+Rel(ibank_core, deposit_api, "Создание заявки / получение ставок и статусов", "REST")
+Rel(deposit_api, rate_service, "Получение актуальных и персонализированных ставок", "REST")
+Rel(rate_service, cache, "Чтение/запись справочных данных", "TCP")
+Rel(rate_service, mvp_db, "Хранение правил ставок и аудита", "SQL")
+
+Rel(deposit_api, mvp_db, "Хранение статусов и журналов", "SQL")
+Rel(deposit_api, notification_service, "Команда на отправку уведомления", "REST / event")
+Rel(notification_service, sms_gateway, "Отправка СМС", "API")
+Rel(deposit_api, callcenter_backend, "Передача лида с сайта", "REST / event")
+Rel(callcenter_backend, callcenter_db, "Чтение/запись обращений", "SQL")
+
+Rel(deposit_api, abs_adapter, "Передача заявки на обработку", "REST / queue")
+Rel(abs_adapter, abs_logic, "Вызов операций АБС", "internal API")
+Rel(abs_ui, abs_logic, "Работа сотрудников бэк-офиса", "internal")
+Rel(abs_logic, abs_db, "Чтение/запись банковских данных", "SQL")
+Rel(abs_adapter, deposit_api, "Статус подтверждения / открытия", "REST / event")
+
+Rel(new_client, branch_office, "Проходит идентификацию после звонка")
+Rel(branch_office, abs_ui, "Оформление клиента и договора", "операционный процесс")
+
+@enduml

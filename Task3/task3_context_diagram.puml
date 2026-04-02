@@ -1,0 +1,36 @@
+@startuml task3_context_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+LAYOUT_LEFT_RIGHT()
+
+title C4 Context Diagram — MVP онлайн-открытия депозитов банка «Стандарт»
+
+Person(new_client, "Новый клиент", "Смотрит депозитные продукты на сайте и оставляет заявку")
+Person(bank_client, "Действующий клиент", "Работает через интернет-банк")
+Person(call_operator, "Оператор кол-центра", "Обрабатывает лиды и связывается с клиентом")
+Person(deposit_backoffice, "Сотрудник бэк-офиса депозитов", "Подтверждает условия депозита и открывает его в MVP")
+Person(credit_backoffice, "Сотрудник бэк-офиса кредитов", "Участвует в согласовании правил и ставок")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+  System(site, "Сайт", "PHP + React", "Витрина депозитов и форма заявки для новых клиентов")
+  System(ibank, "Интернет-банк", "ASP.NET MVC 4.5 / .NET Framework", "Канал для действующих клиентов")
+  System(deposit_mvp, "MVP депозитного процесса", ".NET / Java-совместимый сервисный слой", "Приём заявок, маршрутизация, статусы, ставки, уведомления, интеграция с АБС")
+  System(callcenter, "Система кол-центра", "React + Java Spring Boot + PostgreSQL", "Рабочее место операторов")
+  System(abs, "АБС", "Delphi + Oracle + PL/SQL", "Учётная банковская система, подтверждение условий и открытие депозита")
+}
+
+System_Ext(sms_gateway, "СМС-шлюз телеком-оператора", "Внешний шлюз отправки СМС")
+
+Rel(new_client, site, "Смотрит депозиты, отправляет заявку", "HTTPS")
+Rel(bank_client, ibank, "Смотрит ставки, подаёт заявку, подтверждает СМС-кодом", "HTTPS")
+Rel(call_operator, callcenter, "Обрабатывает заявки")
+Rel(deposit_backoffice, deposit_mvp, "Работает со ставками и статусами заявок")
+Rel(credit_backoffice, deposit_mvp, "Участвует в согласовании ставок")
+
+Rel(site, deposit_mvp, "Передаёт заявки и запрашивает каталог депозитов", "HTTPS/REST")
+Rel(ibank, deposit_mvp, "Передаёт заявки, получает ставки и статусы", "HTTPS/REST")
+Rel(deposit_mvp, callcenter, "Передаёт лиды с сайта", "REST / event")
+Rel(deposit_mvp, abs, "Передаёт заявки и получает результат обработки", "API / adapter")
+Rel(deposit_mvp, sms_gateway, "Отправляет СМС-уведомления", "API")
+Rel(deposit_mvp, ibank, "Возвращает статусы и данные по заявке", "REST")
+
+@enduml

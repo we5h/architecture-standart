@@ -1,0 +1,40 @@
+@startuml task4_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+LAYOUT_LEFT_RIGHT()
+
+title C4 Component Diagram — Передача депозитных ставок в кол-центры
+
+Person(call_operator, "Оператор кол-центра")
+Person(partner_operator, "Оператор партнёрского кол-центра")
+Person(deposit_backoffice, "Бэк-офис депозитов")
+Person(credit_backoffice, "Бэк-офис кредитов")
+
+Container_Boundary(rate_boundary, "Сервис ставок") {
+  Component(rate_admin_ui, "UI управления ставками", "Web UI", "Интерфейс сотрудников бэк-офиса")
+  Component(rate_api, "Rate API", "REST API", "Отдаёт актуальные ставки внутренним системам")
+  Component(rate_rules, "Модуль правил ставок", "Domain component", "Хранит и применяет версии ставок и правила публикации")
+  Component(rate_export, "Модуль выгрузки ставок", "Batch/export component", "Формирует файл ставок для партнёра")
+  Component(audit_log, "Журнал аудита", "Audit component", "Фиксирует изменения ставок и выгрузок")
+  ComponentDb(rate_db, "Хранилище ставок", "MS SQL", "Версии ставок, журналы публикации, метаданные выгрузок")
+}
+
+Container(callcenter, "Система кол-центра банка", "React + Java Spring Boot", "Рабочее место операторов")
+Container(partner_exchange, "Контур обмена с партнёром", "Файловый обмен", "Операционный канал передачи файла")
+Container(partner_cc, "Партнёрский кол-центр", "Внешняя система", "Использует файл ставок")
+
+Rel(deposit_backoffice, rate_admin_ui, "Изменяет ставки")
+Rel(credit_backoffice, rate_admin_ui, "Согласует правила ставок")
+Rel(rate_admin_ui, rate_rules, "Создание/изменение правил")
+Rel(rate_rules, rate_db, "Чтение/запись")
+Rel(rate_api, rate_db, "Чтение опубликованных ставок")
+Rel(callcenter, rate_api, "Запрос актуальных ставок", "REST")
+Rel(rate_export, rate_db, "Чтение опубликованных ставок и метаданных")
+Rel(rate_rules, rate_export, "Инициирует новую выгрузку")
+Rel(rate_export, partner_exchange, "Формирует файл ставок")
+Rel(partner_exchange, partner_cc, "Передаёт файл")
+Rel(partner_operator, partner_cc, "Использует файл при консультации")
+Rel(rate_rules, audit_log, "Пишет аудит публикации")
+Rel(rate_export, audit_log, "Пишет аудит выгрузки")
+Rel(audit_log, rate_db, "Чтение/запись")
+
+@enduml

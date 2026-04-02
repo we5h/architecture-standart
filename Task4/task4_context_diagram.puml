@@ -1,0 +1,28 @@
+@startuml task4_context_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+LAYOUT_LEFT_RIGHT()
+
+title C4 Context Diagram — Передача депозитных ставок в кол-центры банка «Стандарт»
+
+Person(call_operator, "Оператор кол-центра банка", "Консультирует клиентов по депозитным ставкам")
+Person(partner_operator, "Оператор партнёрского кол-центра", "Консультирует клиентов по файлу ставок")
+Person(deposit_backoffice, "Бэк-офис депозитов", "Изменяет и публикует ставки")
+Person(credit_backoffice, "Бэк-офис кредитов", "Участвует в согласовании ставок")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+  System(rate_service, "Сервис ставок", "Единый источник актуальных депозитных ставок")
+  System(callcenter, "Система кол-центра банка", "Внутренний контур операторов")
+  System(export_service, "Сервис выгрузки ставок", "Формирует файл ставок для внешнего партнёра")
+}
+
+System_Ext(partner_cc, "Партнёрский кол-центр", "Внешняя система и операционный контур партнёра")
+
+Rel(deposit_backoffice, rate_service, "Редактирует и публикует ставки")
+Rel(credit_backoffice, rate_service, "Согласует правила ставок")
+Rel(call_operator, callcenter, "Просматривает актуальные ставки")
+Rel(callcenter, rate_service, "Получает актуальные ставки", "API / adapter")
+Rel(rate_service, export_service, "Передаёт опубликованные ставки")
+Rel(export_service, partner_cc, "Передаёт файл актуальных ставок", "Файл по согласованному каналу")
+Rel(partner_operator, partner_cc, "Использует полученный файл для консультации")
+
+@enduml
